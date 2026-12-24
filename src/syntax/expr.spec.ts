@@ -58,6 +58,21 @@ describe('Expressions', () => {
             valueText: '-42.',
         });
 
+        checkTreeExpr(['1.500', '1.5000000'], {
+            type: 'numeric',
+            value: 1.5,
+            valueText: '1.5',
+        });
+
+        it('canonicalizes a long fractional literal in linear time', () => {
+            // used to take seconds: the trailing-zero regex backtracked quadratically
+            const text = '1.' + '0'.repeat(200000) + '1';
+            const start = Date.now();
+            const [stmt] = parse('select ' + text) as any[];
+            expect(Date.now() - start).to.be.below(1000);
+            expect(stmt.columns[0].expr.valueText).to.equal(text);
+        });
+
         checkInvalidExpr('42. 51');
 
         checkInvalidExpr('42.-51');

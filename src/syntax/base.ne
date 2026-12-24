@@ -91,7 +91,12 @@
         if (t[0] === '+' || t[0] === '-') { sign = t[0] === '-' ? '-' : ''; t = t.slice(1); }
         if (t.startsWith('.')) { t = '0' + t; }        // .5 -> 0.5
         if (t.includes('.')) {
-            t = t.replace(/0+$/, '');                   // 1.50 -> 1.5, 42.0 -> 42.
+            // 1.50 -> 1.5, 42.0 -> 42.
+            // A plain loop, not t.replace(/0+$/, ''): that regex backtracks quadratically on
+            // a long run of zeros followed by a non-zero digit (1.000…0001), blocking the event loop.
+            let end = t.length;
+            while (end > 0 && t.charCodeAt(end - 1) === 48 /* '0' */) { end--; }
+            t = t.slice(0, end);
             // keep the trailing '.' so it re-parses as numeric (not integer)
         }
         return (sign && parseFloat(t) !== 0 ? sign : '') + t;
