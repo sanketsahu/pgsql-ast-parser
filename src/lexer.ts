@@ -34,7 +34,10 @@ export const lexer = compile({
         },
     },
     eString: {
-        match: /\b(?:e|E)'(?:[^'\\]|[\r\n\s]|(?:\\\s)|(?:\\\n)|(?:\\.)|(?:\'\'))+'/,
+        // Alternatives must not overlap: the old form (whitespace matched by both [^'\\] and
+        // [\r\n\s], "\ " by both \\\s and \\.) backtracked exponentially on an unterminated
+        // E'...' string, so ~40 chars could hang the event loop. Same language, linear time.
+        match: /\b(?:e|E)'(?:[^'\\]|\\[\s\S]|'')+'/,
         value: x => {
             return x.substring(2, x.length - 1)
                 .replace(/''/g, '\'')

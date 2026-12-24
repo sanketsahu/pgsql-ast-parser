@@ -242,4 +242,21 @@ describe('Lexer', () => {
         lexer.reset('/* /* */ /* /* */ */ */ select');
         next({ type: 'kw_select' });
     })
+
+    it('fails fast on an unterminated E-string', () => {
+        // used to backtrack exponentially: 30 chars took seconds, 40 would take hours
+        for (const body of [' '.repeat(100000), '\\ '.repeat(50000), '\n'.repeat(100000)]) {
+            const start = Date.now();
+            lexer.reset(`select E'${body}`);
+            try { while (lexer.next()) { } } catch (e) { }
+            expect(Date.now() - start).to.be.below(1000);
+        }
+    });
+
+    it('lexes E-strings with escapes and doubled quotes', () => {
+        lexer.reset(`E'a\\ b\\nc''d\\\\e'`);
+        const tok = lexer.next()!;
+        expect(tok.type).to.equal('eString');
+        expect(tok.value).to.equal(`a b\nc'd\\e`);
+    });
 });
